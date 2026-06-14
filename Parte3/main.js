@@ -74,7 +74,7 @@ function convertAFNtoAFD(afn) {
     const visitadosAFD = []; 
 
     // converte um conjunto de estados do AFN em um nome de estado do AFD (string)
-    function nomeEstado(arr) {
+    function stringEstadoAFD(arr) {
         if (arr.length === 0) return estadoVazioAFD;
         return arr.join(',');
     }
@@ -82,7 +82,7 @@ function convertAFNtoAFD(afn) {
     // processa cada estado do AFD
     while (queueAFD.length > 0) {
         const atual = queueAFD.shift();
-        const nomeAtual = nomeEstado(atual);
+        const nomeAtual = stringEstadoAFD(atual);
         
         if (visitadosAFD.includes(nomeAtual)) continue;
 
@@ -109,19 +109,22 @@ function convertAFNtoAFD(afn) {
             for (let i = 0; i < atual.length; i++) {
                 const e = atual[i]; 
                 
-                if (transicoesAFN[e]) {
-                    if (transicoesAFN[e][simbolo]) {
-                        novoConjunto = transicoesAFN[e][simbolo];
-                    } else {
-                        novoConjunto = [];  
+                if (transicoesAFN[e] && transicoesAFN[e][simbolo]) {
+                    const transicoes = transicoesAFN[e][simbolo];
+
+                    for (let j = 0; j < transicoes.length; j++) {
+                        if (!novoConjunto.includes(transicoes[j])) {
+                            novoConjunto.push(transicoes[j]);
+                        }
                     }
-                } else {
-                    novoConjunto = []; 
                 }
             }
+
+            // ordena para evitar duplicatas
+            novoConjunto.sort();
             
             // converte o novo conjunto em string 
-            const nomeNovo = nomeEstado(novoConjunto);
+            const nomeNovo = stringEstadoAFD(novoConjunto);
             // registra a transição pro AFD: estado atual + símbolo = estado novo
             transicoesAFD[nomeAtual][simbolo] = nomeNovo;
 
@@ -138,7 +141,7 @@ function convertAFNtoAFD(afn) {
                 if (!visitadosAFD.includes(nomeNovo)) {
                     let jaNaFila = false;
                     for (let q = 0; q < queueAFD.length; q++) {
-                        if (nomeEstado(queueAFD[q]) === nomeNovo) { jaNaFila = true; break; }
+                        if (stringEstadoAFD(queueAFD[q]) === nomeNovo) { jaNaFila = true; break; }
                     }
                     // se não está na fila, adiciona
                     if (!jaNaFila) queueAFD.push(novoConjunto);
@@ -152,16 +155,33 @@ function convertAFNtoAFD(afn) {
         estados: estadosAFD,  
         transicoes: transicoesAFD,  
         finais: finaisAFD,  
-        inicial: nomeEstado([estadoInicialAFD]),  
+        inicial: stringEstadoAFD([estadoInicialAFD]),  
         alfabeto: alfabeto  
     };
-}  
+}
 
 const afd1 = convertAFNtoAFD(afn1);
 const afd2 = convertAFNtoAFD(afn2);
 const afd3 = convertAFNtoAFD(afn3);
 
+function exibirAFD(numero, afd) {
+    console.log(`\n${'═'.repeat(60)}`);
+    console.log(`  AUTÔMATO FINITO DETERMINÍSTICO #${numero}`);
+    console.log(`${'═'.repeat(60)}`);
+    console.log(`\n Estado Inicial: ${afd.inicial}`);
+    console.log(` Estados Finais: [${afd.finais.join(', ')}]`);
+    console.log(` Alfabeto: [${afd.alfabeto.join(', ')}]`);
+    console.log(`\n Estados: [${afd.estados.join(', ')}]`);
+    console.log(`\n Transições:`);
+    for (const estado in afd.transicoes) {
+        console.log(`   ${estado}:`);
+        for (const simbolo in afd.transicoes[estado]) {
+            console.log(`      ${simbolo} → ${afd.transicoes[estado][simbolo]}`);
+        }
+    }
+    console.log(`\n`);
+}
 
-console.log('Exemplo 1: ' + JSON.stringify(afd1));
-// console.log('Exemplo 2: ' + JSON.stringify(afd2));
-// console.log('Exemplo 3: ' + JSON.stringify(afd3));
+exibirAFD(1, afd1);
+exibirAFD(2, afd2);
+exibirAFD(3, afd3);
